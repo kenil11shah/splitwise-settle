@@ -10,6 +10,9 @@
   "functions": {
     "api/engine.js": {
       "maxDuration": 60
+    },
+    "api/settle.js": {
+      "maxDuration": 30
     }
   },
   "headers": [

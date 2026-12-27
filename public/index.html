@@ -1,2 +1,73 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Settle Check</title><link rel="stylesheet" href="/style.css"></head>
-<body><header class="top"><div class="wrap"><h1>Settle Check</h1><p>Being built. The discovery engine is live.</p><nav class="links"><a href="/engine">Discovery engine</a></nav></div></header></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settle Check</title>
+<meta name="description" content="Paste your group's expenses and the UPI payments you already made. See why you owe what you owe, and which balances you can close right now.">
+<link rel="stylesheet" href="/style.css">
+<style>
+  .cards { display: grid; gap: 12px; }
+  .pcard { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .pcard h3 { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+  .amt { font-family: var(--mono); font-size: 18px; }
+  .chip { font-size: 12px; font-weight: 700; padding: 2px 9px; border-radius: 99px; }
+  .chip.paid_outside_record_it, .chip.part_paid { background: var(--blue-soft); color: var(--blue); }
+  .chip.you_owe { background: var(--orange-soft); color: var(--orange); }
+  .chip.owed_to_you, .chip.settled { background: var(--grey-soft); color: var(--muted); }
+  .next { background: #fbfbfc; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
+  details summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+  label.f { font-size: 14px; font-weight: 600; display: block; margin: 10px 0 4px; }
+  .samples button { font-size: 13px; padding: 6px 10px; }
+  .flag { font-size: 13px; padding: 6px 10px; border-left: 3px solid var(--orange); background: var(--orange-soft); margin: 4px 0; border-radius: 4px; }
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1>Settle Check</h1>
+  <p>Paste your group's expenses and any UPI or cash payments you already made. See exactly why you owe what you owe, and which balances you can close right now. It never moves money, never stores what you paste, and never messages anyone.</p>
+  <nav class="links"><a href="/engine">Discovery engine</a><a href="/evidence">AI evidence log</a><a href="#why">Why it exists</a></nav>
+</div></header>
+
+<main class="wrap">
+  <section class="card">
+    <h2>1. Paste</h2>
+    <div class="row samples"><span class="small muted">Try an example:</span><button class="ghost" data-s="trip">Goa trip (messy notes + GPay)</button><button class="ghost" data-s="flat">Flatmates (Hinglish)</button><button class="ghost" data-s="csv">Splitwise CSV export</button></div>
+    <label class="f" for="me">Your name in the group</label>
+    <input type="text" id="me" placeholder="e.g. Rohan" style="max-width:280px">
+    <div class="grid2">
+      <div>
+        <label class="f" for="group">Group expenses <span class="muted small">(copy from Splitwise, a CSV export, WhatsApp notes, or just type)</span></label>
+        <textarea id="group" style="min-height:200px" placeholder="Asha paid 9,000 for the villa, split between me, Asha and Meera&#10;I paid the cab 1,200 for all three&#10;Meera paid dinner 2,400 for all three"></textarea>
+      </div>
+      <div>
+        <label class="f" for="pay">Payments you already made or got outside the app <span class="muted small">(optional: UPI SMS, GPay history, or "gave Meera 400 cash")</span></label>
+        <textarea id="pay" style="min-height:200px" placeholder="Sent Rs 3,000 to Asha on GPay on 12 Nov"></textarea>
+      </div>
+    </div>
+    <div class="row" style="margin-top:12px"><button id="go">Check my balances</button><span id="msg" class="small muted"></span></div>
+    <p class="small muted">Tip: do not paste UPI IDs, account numbers or phone numbers. Names and amounts are enough.</p>
+  </section>
+
+  <section class="card" id="out" hidden>
+    <h2>2. What you can do now</h2>
+    <p id="summary"></p>
+    <div class="cards" id="cards"></div>
+    <div id="flags" style="margin-top:12px"></div>
+    <details style="margin-top:12px"><summary>What the reader understood</summary><pre id="raw"></pre></details>
+  </section>
+
+  <section class="card" id="why">
+    <h2>Why this exists</h2>
+    <div class="grid2 small">
+      <div><p><b>Balances often stay open after the money has moved.</b> People settle on UPI or in cash and never mark it in Splitwise, or pay part of a balance that the app's Settle up only takes in full. Others hold back because they cannot see how one netted number was built.</p>
+      <p><b>What it does.</b> Reads whatever you paste, rebuilds every balance line by line, matches your UPI or cash payments to open balances, and tells you exactly what to record. The arithmetic is done in code, never by the AI.</p></div>
+      <div><p><b>Why AI.</b> Real notes are messy: nicknames, "1.2k", Hinglish, half a sentence from WhatsApp, SMS formats from five different banks. A form or a regex breaks on these. The AI only reads and structures the text. Code checks that every item it read really appears in your text.</p>
+      <p><b>What it will not do.</b> Send reminders, contact anyone, hold or move money, or ask for UPI or bank details.</p></div>
+    </div>
+  </section>
+  <footer>Student project for a product management fellowship. Not affiliated with Splitwise. Nothing you paste is stored.</footer>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>
