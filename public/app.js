@@ -1,7 +1,7 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const inr = n => '₹' + Math.abs(Number(n) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
-const STATUS = { paid_outside_record_it: 'Already paid: record it', part_paid: 'Part paid', paid_record_new_direction: 'Paid: record it', you_owe: 'You owe', owed_to_you: 'Owed to you', settled: 'Settled' };
+const STATUS = { paid_outside_record_it: 'Paid outside the app: record it', part_paid: 'Partly paid', paid_record_new_direction: 'Overpaid: record it', you_owe: 'You owe', owed_to_you: 'They owe you', settled: 'Settled' };
 
 const SAMPLES = {
   trip: {
@@ -43,28 +43,29 @@ document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
 
 function render(r) {
   $('#out').hidden = false;
-  $('#summary').innerHTML = `<b>${esc(r.summary)}</b> <span class="small muted">(read by ${esc(r.coder)})</span>`;
+  const how = String(r.coder || '').startsWith('csv') ? 'Read directly from the Splitwise export. No AI was needed.' : `Your text was read by the AI model ${r.coder}. All the maths was done by normal code.`;
+  $('#summary').innerHTML = `<b>${esc(r.summary)}</b><br><span class="small muted">${esc(how)}</span>`;
   $('#cards').innerHTML = r.cards.map(c => `
     <div class="pcard">
       <h3><span>${esc(c.person)}</span><span><span class="chip ${c.status}">${esc(STATUS[c.status] || c.status)}</span> <span class="amt">${c.open_now === 0 ? inr(c.total_before_outside) : inr(c.open_now)}</span></span></h3>
       <div class="next">${esc(c.next_step)}</div>
-      ${c.outside_payments.map(a => `<p class="small">Matched payment: ${esc(a.detail)}</p>`).join('')}
-      <details><summary>How this balance was built (${c.built_from.length} line${c.built_from.length > 1 ? 's' : ''})</summary>
-        <div class="scroll"><table><tr><th>What</th><th>Date</th><th>Effect</th><th>Why</th></tr>${c.built_from.map(i => `<tr><td>${esc(i.what)}</td><td>${esc(i.date)}</td><td>${esc(i.effect_text)}</td><td class="small muted">${esc(i.why)}</td></tr>`).join('')}</table></div>
+      ${c.outside_payments.map(a => `<p class="small"><b>Payment found in your text:</b> ${esc(a.detail)}</p>`).join('')}
+      <details><summary>How this balance was calculated (${c.built_from.length} expense${c.built_from.length > 1 ? 's' : ''})</summary>
+        <div class="scroll"><table><tr><th>Expense</th><th>Date</th><th>Effect on your balance</th><th>How it was worked out</th></tr>${c.built_from.map(i => `<tr><td>${esc(i.what)}</td><td>${esc(i.date)}</td><td>${esc(i.effect_text)}</td><td class="small muted">${esc(i.why)}</td></tr>`).join('')}</table></div>
       </details>
-    </div>`).join('') || '<p class="muted">No balances involving you were found. Check that your name matches the text.</p>';
+    </div>`).join('') || '';
   const flags = [
-    ...r.checks.map(c => `<div class="flag">Check: ${esc(c.detail)}</div>`),
-    ...r.unmatched_payments.map(a => `<div class="flag">Payment: ${esc(a.detail)}</div>`),
-    ...r.questions.map(q => `<div class="flag">Not sure: "${esc(q.line)}". ${esc(q.question)}</div>`),
+    ...r.checks.map(c => `<div class="flag">${esc(c.detail)}</div>`),
+    ...r.unmatched_payments.filter(a => a.type !== 'overpaid').map(a => `<div class="flag">${esc(a.detail)}</div>`),
+    ...r.questions.map(q => `<div class="flag">The AI was not sure about this line: "${esc(q.line)}". ${esc(q.question)}</div>`),
   ];
-  $('#flags').innerHTML = flags.length ? `<h3>Before you record anything</h3>${flags.join('')}` : '';
+  $('#flags').innerHTML = flags.length ? `<h3>Please check these first</h3>${flags.join('')}` : '';
   $('#raw').textContent = JSON.stringify(r.understood, null, 2);
   $('#out').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 $('#go').onclick = async () => {
-  $('#go').disabled = true; $('#msg').textContent = 'Reading and checking...';
+  $('#go').disabled = true; $('#msg').textContent = 'Reading your text and checking the numbers. This takes about 10 seconds...';
   try {
     const res = await fetch('/api/settle', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ me: $('#me').value, group_text: $('#group').value, payments_text: $('#pay').value }) });
     const r = await res.json();

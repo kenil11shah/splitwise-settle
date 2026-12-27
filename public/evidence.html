@@ -11,65 +11,69 @@
 <body>
 <header class="top"><div class="wrap">
   <h1>AI Evidence Log</h1>
-  <p>What the discovery engine read, how often it agreed with hand labels, where it failed, and where its output was rejected or corrected.</p>
-  <nav class="links"><a href="/engine">Discovery engine</a><a href="/">Settle Check (MVP)</a><a href="#sources">Sources</a><a href="#golden">Golden set</a><a href="#corrections">Corrections</a></nav>
+  <p>This page shows what my AI discovery tool read, how often its answers matched the labels I gave by hand, where it made mistakes, and where I rejected or corrected what the AI said.</p>
+  <nav class="links"><a href="/engine">AI Discovery Engine</a><a href="/">Settle Check (the prototype)</a><a href="#sources">Sources</a><a href="#golden">Hand-labelled check</a><a href="#corrections">Corrections</a></nav>
 </div></header>
 <main class="wrap">
   <section class="card" id="sources">
-    <h2>1. Sources and volume analysed</h2>
+    <h2>1. What the tool read, and how much</h2>
     <p class="small muted" id="runline"></p>
     <div class="scroll"><table id="vol"></table></div>
-    <p class="small">Only public pages were read, with no logins. Reviewer names, channel names, handles, phone numbers, emails and UPI IDs were masked before any analysis. Article rows are short summaries linked to the original page.</p>
+    <p class="small">The tool only read public pages and never logged in anywhere. Reviewer names, channel names, usernames, phone numbers, emails and UPI IDs were hidden before any analysis. The articles below are listed with a short summary and a link to the original page.</p>
     <div class="scroll"><table id="arts"></table></div>
   </section>
 
   <section class="card" id="golden">
-    <h2>2. Golden set: 20 posts labelled by hand</h2>
-    <p class="small">Twenty posts were drawn at random from the review pool, mixing Splitwise, Splitkaro and rival-app reviews, happy and unhappy ones. Each was labelled by hand on five fields before looking at the engine's answer, then compared with the engine.</p>
+    <h2>2. Checking the AI against 20 posts I labelled by hand</h2>
+    <p class="small">I picked 20 posts at random from the reviews. They include Splitwise, Splitkaro and other split apps, and both happy and unhappy reviews. I labelled each post myself on five questions before looking at the AI's answer. Then I compared my labels with the AI's labels.</p>
     <div class="grid3" id="agree"></div>
     <div class="scroll" style="margin-top:12px"><table id="gtable"></table></div>
   </section>
 
   <section class="card">
-    <h2>3. Where the engine failed</h2>
+    <h2>3. Where the AI made mistakes</h2>
     <div id="fails" class="small"></div>
   </section>
 
   <section class="card" id="corrections">
-    <h2>4. Where AI output was rejected or corrected</h2>
+    <h2>4. Where I rejected or corrected the AI</h2>
     <ol id="corr" class="small"></ol>
   </section>
 
   <section class="card">
     <h2>5. Checks that run on every post</h2>
     <ul class="small">
-      <li><b>Fixed codebook.</b> Every field is a closed list (JSON schema). Any value outside the list is replaced with "unknown" or "none" by code.</li>
-      <li><b>Quotes must be real.</b> Each quote is compared with the post. If it is not there word for word, it is deleted.</li>
-      <li><b>Small context.</b> 20 posts per call, each cut to 700 characters, with the source and star rating, nothing else. No names reach the model.</li>
-      <li><b>Fallback.</b> If Gemini is busy or down, a keyword coder takes over and the page says so. The full run used Gemini for all 26 calls.</li>
-      <li><b>Bias.</b> Complaints are over-represented in public posts, and groups that settle quietly never post. The engine codes happy posts too, splits results by group type, and shows both a plain and a vote-weighted share for each reason.</li>
+      <li><b>Fixed answer choices.</b> For every question, the AI must pick from a fixed list of answers. If it gives an answer that is not on the list, the code replaces it with "not clear".</li>
+      <li><b>Quotes must be real.</b> Every quote the AI gives is compared with the original post. If the words are not exactly the same, the quote is deleted.</li>
+      <li><b>The AI sees only what it needs.</b> It reads 20 posts at a time. Each post is cut to 700 characters and comes with only its source and star rating. No names are sent to the AI.</li>
+      <li><b>A backup if the AI is down.</b> If the AI model is busy or not working, simple keyword rules label the posts instead, and the page says so. In the full run, the AI handled all 26 batches.</li>
+      <li><b>Handling bias.</b> Unhappy people post more often, and groups that settle easily rarely post at all. So the tool also labels happy posts, splits results by type of group, and ranks problems by how much money stays unpaid, not just by the number of complaints.</li>
     </ul>
   </section>
-  <footer>Student project for a product management fellowship. Not affiliated with Splitwise.</footer>
+  <footer>This is a student project for a product management fellowship. It is not connected to Splitwise.</footer>
 </main>
+<script src="/labels.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const LBL = { relevant: 'About settling?', group_type: 'Group type', blocker: 'Main blocker', channel: 'How money moved', speed: 'Settles fast or stays open' };
+const TITLES = {"https://community.jupiter.money/t/track-settle-group-expenses/2226": "Jupiter community thread: Track & settle group expenses", "https://www.indiehackers.com/post/are-apps-like-splitwise-enough-for-real-world-expense-sharing-2e9cc3c8e9": "Indie Hackers: Are apps like Splitwise enough for real-world expense sharing?", "https://www.teamblind.com/post/dear-fellow-indians-how-do-you-split-bills-with-your-siblings-fpc1cctq": "Blind: Dear fellow Indians, how do you split bills with your siblings?", "https://www.harpersbazaar.in/culture/story/why-is-going-50-50-with-friends-awkward-1378559-2026-04-20": "Harper's Bazaar India: Why is going 50-50 with friends awkward?", "https://www.stanzaliving.com/blog/splitting-expenses-with-roommates-the-complete-guide-to-shared-living-finances": "Stanza Living: Splitting expenses with roommates in India", "https://www.magzter.com/en/stories/newspaper/Mint-New-Delhi/APPS-TO-DIVVY-UP-BILLS-DO-MORE-THAN-JUST-THAT": "Mint: Apps to divvy up bills do more than just that", "https://www.teamblind.com/post/maybe-i-want-to-rant-or-am-i-finding-a-pattern-zttqekcx": "Blind: roommate money thread (Indian professionals)"};
+const LBL = { relevant: 'Is the post about settling money?', group_type: 'What type of group is it?', blocker: 'Why does the money stay unpaid?', channel: 'How was the money paid?', speed: 'Did it settle fast or stay unpaid?' };
 fetch('/api/engine?snapshot=1').then(r => r.json()).then(s => {
   const m = s.meta, a = s.analysis, g = s.golden;
-  $('#runline').textContent = `Full run on ${m.run_date}. ${m.collected.toLocaleString('en-IN')} public posts read, ${a.posts} passed the settling filter, ${a.relevant} were coded as about owing or settling, ${a.with_blocker} named a reason a balance stays open. Coder: ${m.coder}, ${m.calls} calls of ${m.batch_size} posts.`;
-  $('#vol').innerHTML = '<tr><th>Source</th><th>Posts read</th><th>Passed settling filter</th><th>Coded as relevant</th></tr>' + Object.entries(m.volume).map(([k, v]) => `<tr><td>${esc(v.label)}</td><td>${v.read.toLocaleString('en-IN')}</td><td>${v.kept}</td><td>${a.by_source[k]?.relevant ?? '-'}</td></tr>`).join('') + `<tr><td><b>Total</b></td><td><b>${m.collected.toLocaleString('en-IN')}</b></td><td><b>${a.posts}</b></td><td><b>${a.relevant}</b></td></tr>`;
+  $('#runline').textContent = `The full run was done on ${m.run_date}. The tool read ${m.collected.toLocaleString('en-IN')} public posts. ${a.posts} of them mentioned owing or settling money, the AI confirmed that ${a.relevant} were really about it, and ${a.with_blocker} gave a clear reason why a balance stayed unpaid. The AI model was ${m.coder}, and it read the posts in ${m.calls} batches of ${m.batch_size}.`;
+  $('#vol').innerHTML = '<tr><th>Source</th><th>Posts read</th><th>Posts that mention owing or settling</th><th>Posts the AI confirmed were relevant</th></tr>' + Object.entries(m.volume).map(([k, v]) => `<tr><td>${esc(v.label)}</td><td>${v.read.toLocaleString('en-IN')}</td><td>${v.kept}</td><td>${a.by_source[k]?.relevant ?? '-'}</td></tr>`).join('') + `<tr><td><b>Total</b></td><td><b>${m.collected.toLocaleString('en-IN')}</b></td><td><b>${a.posts}</b></td><td><b>${a.relevant}</b></td></tr>`;
   fetch('/api/engine', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'collect', source: 'articles' }) }).then(r => r.json()).then(x => {
-    $('#arts').innerHTML = '<tr><th>Article or thread</th><th>Date</th></tr>' + x.kept.map(p => `<tr><td><a href="${esc(p.ref)}" target="_blank" rel="noopener">${esc(p.ref.replace(/^https:\/\/(www\.)?/, '').slice(0, 70))}</a><br><span class="small muted">${esc(p.text.slice(0, 160))}...</span></td><td>${esc(p.date || 'n/a')}</td></tr>`).join('');
+    $('#arts').innerHTML = '<tr><th>Article or discussion thread</th><th>Date</th></tr>' + x.kept.map(p => `<tr><td><a href="${esc(p.ref)}" target="_blank" rel="noopener">${esc(TITLES[p.ref] || p.ref)}</a><br><span class="small muted">${esc(p.text)}</span></td><td>${esc(p.date || 'Date not shown')}</td></tr>`).join('');
   });
-  $('#agree').innerHTML = Object.entries(g.agreement).map(([f, v]) => `<div class="stat"><b>${v.rate}%</b><span>${esc(LBL[f])}: ${v.agree} of ${v.of} agree</span></div>`).join('') + `<div class="stat"><b>${g.blocker_merged.rate}%</b><span>Blocker, with the three "settle-ready" reasons merged: ${g.blocker_merged.agree} of ${g.blocker_merged.of}</span></div>`;
-  $('#gtable').innerHTML = '<tr><th>#</th><th>Post (excerpt)</th><th>Hand label</th><th>Engine</th><th></th></tr>' + g.items.map((it, i) => `<tr><td>${i + 1}</td><td class="small">${esc(it.excerpt)}<br><span class="muted">${esc(it.source.replace('play_', 'Play Store: '))}, ${esc(it.date)}</span></td><td class="small pill">${esc(it.human.group_type)}<br>${esc(it.human.blocker)}<br>${esc(it.human.channel)}<br>${esc(it.human.speed)}${it.human.relevant ? '' : '<br>not relevant'}</td><td class="small pill">${esc(it.engine.group_type)}<br>${esc(it.engine.blocker)}<br>${esc(it.engine.channel)}<br>${esc(it.engine.speed)}${it.engine.relevant ? '' : '<br>not relevant'}</td><td>${it.agree_all ? '<span class="ok">all agree</span>' : `<span class="no">${it.diffs.length} differ</span><br><span class="small muted">${esc(it.diffs.join(', '))}</span>`}</td></tr>`).join('');
+  $('#agree').innerHTML = Object.entries(g.agreement).map(([f, v]) => `<div class="stat"><b>${v.rate}%</b><span>${esc(LBL[f])} The AI and I agreed on ${v.agree} of ${v.of} posts.</span></div>`).join('') + `<div class="stat"><b>${g.blocker_merged.rate}%</b><span>Why the money stays unpaid, after merging three similar reasons into one. We agreed on ${g.blocker_merged.agree} of ${g.blocker_merged.of} posts.</span></div>`;
+  const lab = (x) => [`Group: ${plain('group_type', x.group_type)}`, `Reason: ${plain('blocker', x.blocker)}`, `Paid by: ${plain('channel', x.channel)}`, `Speed: ${plain('speed', x.speed)}`, x.relevant ? '' : 'Not about settling'].filter(Boolean).map(esc).join('<br>');
+  const FIELD = { relevant: 'relevance', group_type: 'group', blocker: 'reason', channel: 'how they paid', speed: 'speed' };
+  $('#gtable').innerHTML = '<tr><th>#</th><th>Post (short extract)</th><th>My label</th><th>The AI\'s label</th><th>Result</th></tr>' + g.items.map((it, i) => `<tr><td>${i + 1}</td><td class="small">${esc(it.excerpt)}<br><span class="muted">${esc(it.source === 'play_splitwise' ? 'Splitwise review' : it.source === 'play_splitkaro' ? 'Splitkaro review' : 'Review of another split app')}, ${esc(it.date)}</span></td><td class="small">${lab(it.human)}</td><td class="small">${lab(it.engine)}</td><td>${it.agree_all ? '<span class="ok">We agreed on everything</span>' : `<span class="no">We disagreed on ${it.diffs.length} ${it.diffs.length > 1 ? 'things' : 'thing'}</span><br><span class="small muted">${esc(it.diffs.map(d => FIELD[d] || d).join(', '))}</span>`}</td></tr>`).join('');
   $('#fails').innerHTML = `
-    <p><b>Group type (65%).</b> The engine calls anyone who writes "friend" a friends group, and guessed "trip" or "friends" when the post did not say. Reviews rarely name the group, so 216 of ${a.relevant} relevant posts are "not clear". Group-level numbers are read as directional only.</p>
-    <p><b>Main blocker (60%).</b> It mixes up posts about settlement history and payment confirmation (doubt about the balance vs. paid but not recorded), it reads happy "we settle at the end of the trip" posts as no blocker, and filed a free-plan limit complaint ("wait till tomorrow") under waiting to settle at the end.</p>
-    <p><b>Channel (75%).</b> It infers "in-app" or "UPI" from hints such as "switched to GPay groups" even when no payment is described.</p>
-    <p><b>What it does well.</b> Deciding whether a post is about settling at all (95%), and whether a balance settled fast or stayed open (80%), including Hinglish comments.</p>`;
+    <p><b>Type of group (65% agreement).</b> The AI called a group "friends" whenever a post used the word "friend", and it guessed "trip" or "friends" when the post did not say. Most reviews do not mention the group at all, so for 216 of the ${a.relevant} relevant posts the group is "not clear". I treat the group results only as a rough guide.</p>
+    <p><b>Why the money stays unpaid (60% agreement).</b> The AI mixed up posts about not trusting the balance with posts about payments that were made but not recorded. It also labelled happy "we settle at the end of the trip" posts as having no problem, and it put a complaint about the free plan's daily limit ("wait till tomorrow") under "waits until the end".</p>
+    <p><b>How the money was paid (75% agreement).</b> The AI guessed "paid inside the app" or "UPI" from small hints, such as "switched to GPay groups", even when the post did not describe a payment.</p>
+    <p><b>What the AI did well.</b> It was right 95% of the time about whether a post is about settling money, and 80% of the time about whether the money was settled fast or stayed unpaid, including for comments in Hinglish.</p>`;
   $('#corr').innerHTML = s.corrections.map(c => `<li><b>${esc(c.what)}</b> ${esc(c.why)}</li>`).join('');
 });
 </script>

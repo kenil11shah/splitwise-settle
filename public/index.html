@@ -25,48 +25,48 @@
 <body>
 <header class="top"><div class="wrap">
   <h1>Settle Check</h1>
-  <p>Paste your group's expenses and any UPI or cash payments you already made. See exactly why you owe what you owe, and which balances you can close right now. It never moves money, never stores what you paste, and never messages anyone.</p>
-  <nav class="links"><a href="/engine">Discovery engine</a><a href="/evidence">AI evidence log</a><a href="#why">Why it exists</a></nav>
+  <p>Many people pay their friends back on UPI or in cash, but never record it in Splitwise, so the app keeps showing that they owe money. Paste your group's expenses and the payments you made outside the app. Settle Check tells you exactly what to record in Splitwise so each balance closes. It never moves money, never saves what you paste, and never messages anyone.</p>
+  <nav class="links"><a href="/engine">AI Discovery Engine</a><a href="/evidence">AI Evidence Log</a><a href="#why">Why I built this</a></nav>
 </div></header>
 
 <main class="wrap">
   <section class="card">
-    <h2>1. Paste</h2>
-    <div class="row samples"><span class="small muted">Try an example:</span><button class="ghost" data-s="trip">Goa trip (messy notes + GPay)</button><button class="ghost" data-s="flat">Flatmates (Hinglish)</button><button class="ghost" data-s="csv">Splitwise CSV export</button></div>
-    <label class="f" for="me">Your name in the group</label>
+    <h2>Step 1. Paste your group's details</h2>
+    <div class="row samples"><span class="small muted">Or try a ready-made example:</span><button class="ghost" data-s="trip">Goa trip (messy notes + GPay)</button><button class="ghost" data-s="flat">Flatmates (Hinglish)</button><button class="ghost" data-s="csv">Splitwise CSV export</button></div>
+    <label class="f" for="me">Your name, as it appears in the group</label>
     <input type="text" id="me" placeholder="e.g. Rohan" style="max-width:280px">
     <div class="grid2">
       <div>
-        <label class="f" for="group">Group expenses <span class="muted small">(copy from Splitwise, a CSV export, WhatsApp notes, or just type)</span></label>
+        <label class="f" for="group">The group's expenses <span class="muted small">(copy them from Splitwise, paste a Splitwise export file, paste WhatsApp notes, or just type them)</span></label>
         <textarea id="group" style="min-height:200px" placeholder="Asha paid 9,000 for the villa, split between me, Asha and Meera&#10;I paid the cab 1,200 for all three&#10;Meera paid dinner 2,400 for all three"></textarea>
       </div>
       <div>
-        <label class="f" for="pay">Payments you already made or got outside the app <span class="muted small">(optional: UPI SMS, GPay history, or "gave Meera 400 cash")</span></label>
+        <label class="f" for="pay">Payments made outside the app <span class="muted small">(optional: paste UPI messages or GPay history, or type something like "gave Meera 400 cash")</span></label>
         <textarea id="pay" style="min-height:200px" placeholder="Sent Rs 3,000 to Asha on GPay on 12 Nov"></textarea>
       </div>
     </div>
     <div class="row" style="margin-top:12px"><button id="go">Check my balances</button><span id="msg" class="small muted"></span></div>
-    <p class="small muted">Tip: do not paste UPI IDs, account numbers or phone numbers. Names and amounts are enough.</p>
+    <p class="small muted">Please do not paste UPI IDs, bank account numbers or phone numbers. Names and amounts are enough.</p>
   </section>
 
   <section class="card" id="out" hidden>
-    <h2>2. What you can do now</h2>
+    <h2>Step 2. What to record in Splitwise</h2>
     <p id="summary"></p>
     <div id="flags" style="margin-bottom:12px"></div>
     <div class="cards" id="cards"></div>
-    <details style="margin-top:12px"><summary>What the reader understood</summary><pre id="raw"></pre></details>
+    <details style="margin-top:12px"><summary>What the AI read from your text (technical details)</summary><pre id="raw"></pre></details>
   </section>
 
   <section class="card" id="why">
-    <h2>Why this exists</h2>
+    <h2>Why I built this</h2>
     <div class="grid2 small">
-      <div><p><b>Balances often stay open after the money has moved.</b> People settle on UPI or in cash and never mark it in Splitwise, or pay part of a balance that the app's Settle up only takes in full. Others hold back because they cannot see how one netted number was built.</p>
-      <p><b>What it does.</b> Reads whatever you paste, rebuilds every balance line by line, matches your UPI or cash payments to open balances, and tells you exactly what to record. The arithmetic is done in code, never by the AI.</p></div>
-      <div><p><b>Why AI.</b> Real notes are messy: nicknames, "1.2k", Hinglish, half a sentence from WhatsApp, SMS formats from five different banks. A form or a regex breaks on these. The AI only reads and structures the text. Code checks that every item it read really appears in your text.</p>
-      <p><b>What it will not do.</b> Send reminders, contact anyone, hold or move money, or ask for UPI or bank details.</p></div>
+      <div><p><b>Balances often stay open after the money has been paid.</b> People pay on UPI or in cash and never mark it in Splitwise. Others pay for one expense or part of the amount, but Splitwise's "Settle up" works best for the full total. Some people do not settle at all because they cannot see how the app got its number.</p>
+      <p><b>What it does.</b> It reads what you paste, works out each balance expense by expense, matches your UPI or cash payments to those balances, and tells you exactly what to record. All the maths is done by normal code, never by the AI.</p></div>
+      <div><p><b>Why it uses AI.</b> Real notes are messy. They have nicknames, amounts like "1.2k", Hinglish, half sentences from WhatsApp and SMS formats from many different banks. A simple form cannot handle these. The AI only reads the text and organises it. The code then checks that every item the AI picked out really appears in your text.</p>
+      <p><b>What it will never do.</b> It will never send reminders, contact anyone, hold or move money, or ask for UPI or bank details.</p></div>
     </div>
   </section>
-  <footer>Student project for a product management fellowship. Not affiliated with Splitwise. Nothing you paste is stored.</footer>
+  <footer>This is a student project for a product management fellowship. It is not connected to Splitwise. Nothing you paste is saved.</footer>
 </main>
 <script src="/app.js"></script>
 </body>

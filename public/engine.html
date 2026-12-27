@@ -3,70 +3,71 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Settle Sooner: Discovery Engine</title>
-<meta name="description" content="AI discovery engine that reads public conversations about splitting expenses and ranks why balances stay open.">
+<title>AI Discovery Engine: why shared expenses stay unpaid</title>
+<meta name="description" content="An AI tool that reads public posts about splitting expenses and ranks the reasons why people's balances stay unpaid.">
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <h1>Discovery Engine: why shared expenses stay open</h1>
-  <p>Reads public conversations about splitting expenses (app reviews, YouTube comments, articles), codes every post with an LLM on one codebook, and ranks the reasons balances stay open by how often they appear, how long they keep money open, and whether a product can fix them under the brief's rules.</p>
-  <nav class="links"><a href="/">Settle Check (the MVP)</a><a href="/evidence">AI evidence log</a><a href="#live">Run it live</a></nav>
+  <h1>AI Discovery Engine: why shared expenses stay unpaid</h1>
+  <p>This tool reads public posts about splitting expenses, such as Play Store reviews, YouTube comments and articles. An AI model labels every post in the same way, for example the type of group and the reason the money stayed unpaid. The tool then ranks those reasons by how common they are, how often the money stays unpaid, and how much the app could do about them without reminders, rewards or changes to payments.</p>
+  <nav class="links"><a href="/">Settle Check (the prototype)</a><a href="/evidence">AI Evidence Log</a><a href="#live">Try it yourself</a></nav>
 </div></header>
 
 <main class="wrap">
   <section class="card">
     <h2>How it works</h2>
     <div class="steps">
-      <div class="step"><b>1. Collect</b><span>Public Play Store reviews (Splitwise, Splitkaro, rivals that mention Splitwise), YouTube comments on Indian videos, and linked articles. No logins.</span></div>
-      <div class="step"><b>2. Clean</b><span>Mask names, handles, phones, emails and UPI IDs. Drop exact duplicates. Keep posts about owing, paying back or settling.</span></div>
-      <div class="step"><b>3. Code</b><span>Gemini codes 20 posts per call on a fixed codebook: group type, stage, blocker, channel, role, trust, need, exact quote. JSON schema, every row checked.</span></div>
-      <div class="step"><b>4. Compare</b><span>Each blocker gets a share, an "stays open" rate, and a fit score for the brief's limits (no reminders, no rewards, no payment changes).</span></div>
-      <div class="step"><b>5. Check</b><span>20 hand-labelled posts measure agreement. Quotes must exist word for word. Bias panel shows what public posts miss.</span></div>
+      <div class="step"><b>1. Collect</b><span>It gathers public Play Store reviews of Splitwise, Splitkaro and other split apps, YouTube comments on Indian videos about money between friends, and a few articles. It never logs in anywhere.</span></div>
+      <div class="step"><b>2. Clean</b><span>It hides names, usernames, phone numbers, emails and UPI IDs. It removes exact copies, and keeps only posts about owing money, paying back or settling.</span></div>
+      <div class="step"><b>3. Label</b><span>The AI model (Gemini) reads 20 posts at a time and fills in the same set of labels for each one, plus an exact quote. The code checks every answer.</span></div>
+      <div class="step"><b>4. Rank</b><span>Each reason gets a score based on how common it is, how often the money stays unpaid, and how much the app can fix it within the project rules.</span></div>
+      <div class="step"><b>5. Check</b><span>I labelled 20 posts by hand and compared them with the AI. Any quote that is not copied exactly is deleted. A separate section shows what public posts cannot tell us.</span></div>
     </div>
   </section>
 
   <section class="card" id="snap">
-    <h2>Findings from the full run</h2>
-    <p class="small muted" id="snapMeta">Loading the saved run...</p>
+    <h2>What the full run found</h2>
+    <p class="small muted" id="snapMeta">Loading the saved results...</p>
     <div class="grid3" id="stats"></div>
   </section>
 
   <section class="card">
-    <h2>Opportunity areas, ranked</h2>
-    <p class="small muted">Score = share of posts with a blocker &times; (0.5 + share of those where money stays open) &times; fit with the brief's limits (High 1, Medium 0.6, Low 0.2).</p>
+    <h2>Reasons why balances stay unpaid, ranked</h2>
+    <p class="small muted">How the score works: the share of posts that mention the reason, multiplied by (0.5 + the share of those posts where the money stayed unpaid), multiplied by how much the app can fix it (a lot = 1, partly = 0.6, very little = 0.2). A higher score means a bigger problem that the app can actually fix.</p>
     <div class="scroll"><table id="opps"></table></div>
     <div id="pick" style="margin-top:12px"></div>
   </section>
 
   <section class="grid2">
-    <div class="card"><h2>By group type</h2><div class="scroll"><table id="groups"></table></div></div>
-    <div class="card"><h2>How money actually moves, and what people doubt</h2><div id="chan"></div></div>
+    <div class="card"><h2>Results by type of group</h2><div class="scroll"><table id="groups"></table></div></div>
+    <div class="card"><h2>How people pay, and whether they trust the numbers</h2><div id="chan"></div></div>
   </section>
 
   <section class="card">
-    <h2>What public posts miss, and how the engine handles it</h2>
+    <h2>What public posts miss, and how I handled it</h2>
     <div id="bias"></div>
   </section>
 
   <section class="card" id="live">
-    <h2>Run it live</h2>
-    <p class="small muted">Pull fresh posts from a public source, or paste your own (one post per line), then code up to 20 with Gemini. Nothing is stored.</p>
+    <h2>Try it yourself</h2>
+    <p class="small muted">You can collect fresh posts from a public source, or paste your own posts (one per line). Then the AI will label up to 20 of them. Nothing is saved.</p>
     <div class="grid2">
       <div>
-        <div class="row"><select id="src"></select><button id="collect">Collect</button></div>
+        <div class="row"><select id="src"></select><button id="collect">Collect posts</button></div>
         <p class="small muted" id="collectMsg"></p>
       </div>
       <div>
         <textarea id="paste" placeholder="Or paste posts here, one per line. Example: Paid my flatmate on GPay last week but Splitwise still shows I owe him 1,200"></textarea>
       </div>
     </div>
-    <div class="row" style="margin-top:10px"><button id="code" disabled>Code 20 posts</button><label class="small muted"><input type="checkbox" id="useLLM" checked> Use Gemini (off = keyword rules)</label><span class="small muted" id="codeMsg"></span></div>
+    <div class="row" style="margin-top:10px"><button id="code" disabled>Label up to 20 posts</button><label class="small muted"><input type="checkbox" id="useLLM" checked> Use the AI model (if unticked, simple keyword rules are used)</label><span class="small muted" id="codeMsg"></span></div>
     <div class="scroll" style="margin-top:12px"><table id="liveTable"></table></div>
   </section>
 
-  <footer>Student project for a product management fellowship. Not affiliated with Splitwise. Public posts only. Personal details are masked before analysis.</footer>
+  <footer>This is a student project for a product management fellowship. It is not connected to Splitwise. Only public posts were used, and personal details were hidden before any analysis.</footer>
 </main>
+<script src="/labels.js"></script>
 <script src="/engine.js"></script>
 </body>
 </html>
