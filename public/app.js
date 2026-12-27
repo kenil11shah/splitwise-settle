@@ -1,7 +1,7 @@
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const inr = n => '₹' + Math.abs(Number(n) || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
-const STATUS = { paid_outside_record_it: 'Already paid: record it', part_paid: 'Part paid', you_owe: 'You owe', owed_to_you: 'Owed to you', settled: 'Settled' };
+const STATUS = { paid_outside_record_it: 'Already paid: record it', part_paid: 'Part paid', paid_record_new_direction: 'Paid: record it', you_owe: 'You owe', owed_to_you: 'Owed to you', settled: 'Settled' };
 
 const SAMPLES = {
   trip: {
