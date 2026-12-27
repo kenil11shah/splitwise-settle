@@ -5,6 +5,8 @@ import { validateCode, FIELDS, RESPONSE_SCHEMA } from '../lib/codebook.js';
 import { analyze, agreement, CONTROL } from '../lib/analyze.js';
 import { codePosts, batchPrompt } from '../lib/coder.js';
 import engine from '../api/engine.js';
+import { pairBalances, matchOutside, parseSplitwiseCSV } from '../lib/ledger.js';
+import { cleanExtraction, buildResult, settleCheck } from '../lib/settle.js';
 
 let pass = 0, fail = 0;
 const t = (name, cond, extra = '') => { if (cond) pass++; else { fail++; console.log(`FAIL ${name} ${extra}`); } };
@@ -97,6 +99,55 @@ section('Sources and API');
   t('code endpoint', c.code === 200 && c.body.rows.length === 1, JSON.stringify(c.body).slice(0, 120));
   const bad = await call('POST', { action: 'nope' });
   t('bad action', bad.code === 400);
+}
+
+section('Settle Check: ledger (all maths in code)');
+{
+  const exp = [
+    { description: 'Villa', amount: 9000, paid_by: 'Asha', split_among: ['Asha', 'Rohan', 'Meera'] },
+    { description: 'Cab', amount: 1200, paid_by: 'Rohan', split_among: ['Asha', 'Rohan', 'Meera'] },
+    { description: 'Dinner', amount: 2400, paid_by: 'Meera', split_among: ['Asha', 'Rohan', 'Meera'] },
+  ];
+  const { balances } = pairBalances({ me: 'Rohan', expenses: exp });
+  const asha = balances.find(b => b.person === 'Asha'), meera = balances.find(b => b.person === 'Meera');
+  t('owe Asha 2600', asha.net === -2600, asha.net);
+  t('owe Meera 400', meera.net === -400, meera.net);
+  t('breakdown lines', asha.items.length === 2);
+  const full = matchOutside({ me: 'Rohan', balances, outside: [{ from: 'Rohan', to: 'Meera', amount: 400 }] });
+  t('full payment closes', full.actions[0].type === 'settles_fully' && full.left.find(l => l.person === 'Meera').net === 0);
+  const part = matchOutside({ me: 'Rohan', balances, outside: [{ from: 'Rohan', to: 'Asha', amount: 3000 / 1 - 400 * 0 - 2000 }] });
+  t('partial payment', part.actions[0].type === 'partial' && part.left.find(l => l.person === 'Asha').net === -1600);
+  const over = matchOutside({ me: 'Rohan', balances, outside: [{ from: 'Rohan', to: 'Meera', amount: 800 }] });
+  t('paid one item, not the net', over.actions[0].type === 'overpaid' && over.left.find(l => l.person === 'Meera').net === 400);
+  const wrong = matchOutside({ me: 'Rohan', balances, outside: [{ from: 'Asha', to: 'Rohan', amount: 500 }] });
+  t('wrong direction flagged', wrong.actions[0].type === 'wrong_direction');
+  const dup = pairBalances({ me: 'Rohan', expenses: [...exp, exp[0]] });
+  t('duplicate flagged', dup.checks.some(c => c.type === 'possible_duplicate'));
+  const bad = pairBalances({ me: 'Rohan', expenses: [{ description: 'Hotel', amount: 3000, paid_by: 'Asha', split_among: ['Asha', 'Rohan'], shares: { Asha: 1000, Rohan: 1000 } }] });
+  t('shares that do not add up flagged', bad.checks.some(c => c.type === 'split_problem'));
+  const csv = parseSplitwiseCSV('Date,Description,Category,Cost,Currency,Asha,Rohan\n2026-11-02,Villa,General,9000.00,INR,4500.00,-4500.00\n2026-11-10,Payment,Payment,1000.00,INR,-1000.00,1000.00', 'Rohan');
+  t('csv expense', csv.expenses.length === 1 && csv.expenses[0].paid_by === 'Asha' && csv.expenses[0].shares.Rohan === 4500);
+  t('csv payment', csv.recorded.length === 1 && csv.recorded[0].from === 'Rohan' && csv.recorded[0].to === 'Asha');
+  const csvRun = await settleCheck({ groupText: 'Date,Description,Category,Cost,Currency,Asha,Rohan\n2026-11-02,Villa,General,9000.00,INR,4500.00,-4500.00\n2026-11-10,Payment,Payment,1000.00,INR,-1000.00,1000.00', me: 'Rohan' });
+  t('csv works without the model', csvRun.cards[0].open_now === -3500 && /csv/.test(csvRun.coder), JSON.stringify(csvRun.cards[0]).slice(0, 100));
+  let threw = false; try { await settleCheck({ groupText: 'Asha paid 900 for dinner, split with me', me: 'R' }); } catch { threw = true; }
+  t('free text needs the model, clear error', threw);
+}
+
+section('Settle Check: grounding of model output');
+{
+  const text = 'Asha paid 9000 for the villa, split between me, Asha and Meera. Sent 3000 to Ashu on GPay';
+  const x = cleanExtraction({ me: 'Rohan', people: ['Asha', 'Meera'], aliases: [{ alias: 'Ashu', name: 'Asha' }], group_type: 'trip', currency: 'INR',
+    expenses: [{ description: 'villa', date: '', amount: 9000, paid_by: 'Asha', split_among: ['Asha', 'me', 'Meera'], shares: [], source_line: 'Asha paid 9000 for the villa' },
+      { description: 'invented', date: '', amount: 5000, paid_by: 'Meera', split_among: ['me', 'Meera'], shares: [], source_line: 'Meera paid 5000 for shopping' }],
+    recorded_payments: [], outside_payments: [{ from: 'me', to: 'Ashu', amount: 3000, date: '', method: 'GPay', source_line: 'Sent 3000 to Ashu on GPay' }], unclear: [] }, text);
+  t('invented expense dropped', x.expenses.length === 1 && x.dropped.length === 1);
+  t('"me" mapped to user', x.expenses[0].split_among.includes('Rohan'));
+  t('alias mapped', x.outside[0].to === 'Asha');
+  const r = buildResult(x, 'test');
+  t('paid outside -> record it', r.cards[0].status === 'paid_outside_record_it' && r.cards[0].open_now === 0);
+  t('dropped item reported', r.checks.some(c => c.type === 'not_found_in_text'));
+  t('no contact or payment actions', !/send reminder|pay now|upi:\/\//i.test(JSON.stringify(r)));
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
