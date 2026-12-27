@@ -1209,7 +1209,7 @@
   },
   {
    "what": "Corrected \"Waiting to settle everything at the end\".",
-   "why": "All 3 quotes the engine put here are complaints about in-app payouts being held for days, which belong to payment problems. The golden set also showed the engine codes happy end-of-trip settling as \"no blocker\", so trip timing was read from the \"settles fast\" field instead."
+   "why": "Its 3 quotes are one free-plan limit complaint (\"wait till tomorrow to finish all your expenses\") and two complaints about in-app payouts held for days, so none is about choosing to settle later. The golden set also showed the engine codes happy end-of-trip settling as \"no blocker\", so trip timing was read from the \"settles fast\" field instead."
   },
   {
    "what": "Merged three blockers into one opportunity area: doubt about the balance, paid outside the app but not recorded, and cannot settle part or one item.",
