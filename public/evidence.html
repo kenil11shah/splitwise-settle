@@ -1,2 +1,77 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Evidence log</title><link rel="stylesheet" href="/style.css"></head>
-<body><header class="top"><div class="wrap"><h1>Settle Check</h1><p>Being built. The discovery engine is live.</p><nav class="links"><a href="/engine">Discovery engine</a></nav></div></header></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Evidence Log</title>
+<meta name="description" content="Sources and volume the discovery engine analysed, a 20-item hand-labelled golden set, agreement rates, failures and corrections.">
+<link rel="stylesheet" href="/style.css">
+<style>.ok { color: var(--blue); font-weight: 700; } .no { color: var(--orange); font-weight: 700; } td.small { font-size: 13px; } .pill { font-family: var(--mono); font-size: 12px; }</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <h1>AI Evidence Log</h1>
+  <p>What the discovery engine read, how often it agreed with hand labels, where it failed, and where its output was rejected or corrected.</p>
+  <nav class="links"><a href="/engine">Discovery engine</a><a href="/">Settle Check (MVP)</a><a href="#sources">Sources</a><a href="#golden">Golden set</a><a href="#corrections">Corrections</a></nav>
+</div></header>
+<main class="wrap">
+  <section class="card" id="sources">
+    <h2>1. Sources and volume analysed</h2>
+    <p class="small muted" id="runline"></p>
+    <div class="scroll"><table id="vol"></table></div>
+    <p class="small">Only public pages were read, with no logins. Reviewer names, channel names, handles, phone numbers, emails and UPI IDs were masked before any analysis. Article rows are short summaries linked to the original page.</p>
+    <div class="scroll"><table id="arts"></table></div>
+  </section>
+
+  <section class="card" id="golden">
+    <h2>2. Golden set: 20 posts labelled by hand</h2>
+    <p class="small">Twenty posts were drawn at random from the review pool, mixing Splitwise, Splitkaro and rival-app reviews, happy and unhappy ones. Each was labelled by hand on five fields before looking at the engine's answer, then compared with the engine.</p>
+    <div class="grid3" id="agree"></div>
+    <div class="scroll" style="margin-top:12px"><table id="gtable"></table></div>
+  </section>
+
+  <section class="card">
+    <h2>3. Where the engine failed</h2>
+    <div id="fails" class="small"></div>
+  </section>
+
+  <section class="card" id="corrections">
+    <h2>4. Where AI output was rejected or corrected</h2>
+    <ol id="corr" class="small"></ol>
+  </section>
+
+  <section class="card">
+    <h2>5. Checks that run on every post</h2>
+    <ul class="small">
+      <li><b>Fixed codebook.</b> Every field is a closed list (JSON schema). Any value outside the list is replaced with "unknown" or "none" by code.</li>
+      <li><b>Quotes must be real.</b> Each quote is compared with the post. If it is not there word for word, it is deleted.</li>
+      <li><b>Small context.</b> 20 posts per call, each cut to 700 characters, with the source and star rating, nothing else. No names reach the model.</li>
+      <li><b>Fallback.</b> If Gemini is busy or down, a keyword coder takes over and the page says so. The full run used Gemini for all 26 calls.</li>
+      <li><b>Bias.</b> Complaints are over-represented in public posts, and groups that settle quietly never post. The engine codes happy posts too, splits results by group type, and shows both a plain and a vote-weighted share for each reason.</li>
+    </ul>
+  </section>
+  <footer>Student project for a product management fellowship. Not affiliated with Splitwise.</footer>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const LBL = { relevant: 'About settling?', group_type: 'Group type', blocker: 'Main blocker', channel: 'How money moved', speed: 'Settles fast or stays open' };
+fetch('/api/engine?snapshot=1').then(r => r.json()).then(s => {
+  const m = s.meta, a = s.analysis, g = s.golden;
+  $('#runline').textContent = `Full run on ${m.run_date}. ${m.collected.toLocaleString('en-IN')} public posts read, ${a.posts} passed the settling filter, ${a.relevant} were coded as about owing or settling, ${a.with_blocker} named a reason a balance stays open. Coder: ${m.coder}, ${m.calls} calls of ${m.batch_size} posts.`;
+  $('#vol').innerHTML = '<tr><th>Source</th><th>Posts read</th><th>Passed settling filter</th><th>Coded as relevant</th></tr>' + Object.entries(m.volume).map(([k, v]) => `<tr><td>${esc(v.label)}</td><td>${v.read.toLocaleString('en-IN')}</td><td>${v.kept}</td><td>${a.by_source[k]?.relevant ?? '-'}</td></tr>`).join('') + `<tr><td><b>Total</b></td><td><b>${m.collected.toLocaleString('en-IN')}</b></td><td><b>${a.posts}</b></td><td><b>${a.relevant}</b></td></tr>`;
+  fetch('/api/engine', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'collect', source: 'articles' }) }).then(r => r.json()).then(x => {
+    $('#arts').innerHTML = '<tr><th>Article or thread</th><th>Date</th></tr>' + x.kept.map(p => `<tr><td><a href="${esc(p.ref)}" target="_blank" rel="noopener">${esc(p.ref.replace(/^https:\/\/(www\.)?/, '').slice(0, 70))}</a><br><span class="small muted">${esc(p.text.slice(0, 160))}...</span></td><td>${esc(p.date || 'n/a')}</td></tr>`).join('');
+  });
+  $('#agree').innerHTML = Object.entries(g.agreement).map(([f, v]) => `<div class="stat"><b>${v.rate}%</b><span>${esc(LBL[f])}: ${v.agree} of ${v.of} agree</span></div>`).join('') + `<div class="stat"><b>${g.blocker_merged.rate}%</b><span>Blocker, with the three "settle-ready" reasons merged: ${g.blocker_merged.agree} of ${g.blocker_merged.of}</span></div>`;
+  $('#gtable').innerHTML = '<tr><th>#</th><th>Post (excerpt)</th><th>Hand label</th><th>Engine</th><th></th></tr>' + g.items.map((it, i) => `<tr><td>${i + 1}</td><td class="small">${esc(it.excerpt)}<br><span class="muted">${esc(it.source.replace('play_', 'Play Store: '))}, ${esc(it.date)}</span></td><td class="small pill">${esc(it.human.group_type)}<br>${esc(it.human.blocker)}<br>${esc(it.human.channel)}<br>${esc(it.human.speed)}${it.human.relevant ? '' : '<br>not relevant'}</td><td class="small pill">${esc(it.engine.group_type)}<br>${esc(it.engine.blocker)}<br>${esc(it.engine.channel)}<br>${esc(it.engine.speed)}${it.engine.relevant ? '' : '<br>not relevant'}</td><td>${it.agree_all ? '<span class="ok">all agree</span>' : `<span class="no">${it.diffs.length} differ</span><br><span class="small muted">${esc(it.diffs.join(', '))}</span>`}</td></tr>`).join('');
+  $('#fails').innerHTML = `
+    <p><b>Group type (65%).</b> The engine calls anyone who writes "friend" a friends group, and guessed "trip" or "friends" when the post did not say. Reviews rarely name the group, so 216 of ${a.relevant} relevant posts are "not clear". Group-level numbers are read as directional only.</p>
+    <p><b>Main blocker (60%).</b> It mixes up posts about settlement history and payment confirmation (doubt about the balance vs. paid but not recorded), it reads happy "we settle at the end of the trip" posts as no blocker, and once blamed the free-plan limit when a payout delay was the issue.</p>
+    <p><b>Channel (75%).</b> It infers "in-app" or "UPI" from hints such as "switched to GPay groups" even when no payment is described.</p>
+    <p><b>What it does well.</b> Deciding whether a post is about settling at all (95%), and whether a balance settled fast or stayed open (80%), including Hinglish comments.</p>`;
+  $('#corr').innerHTML = s.corrections.map(c => `<li><b>${esc(c.what)}</b> ${esc(c.why)}</li>`).join('');
+});
+</script>
+</body>
+</html>
